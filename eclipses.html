@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070b16">
+  <title>Eclipses — Lauren's Science Quest</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #070b16;
+      color: #eef3ff;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --muted: #9aa7c1;
+      --line: rgba(159, 181, 224, .16);
+      --panel: rgba(13, 20, 37, .88);
+      --cyan: #7ee7f5;
+      --gold: #ffd27b;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+
+    body {
+      min-width: 320px;
+      background:
+        radial-gradient(ellipse at 63% 46%, rgba(35, 54, 95, .25), transparent 49%),
+        #070b16;
+    }
+
+    button, input { font: inherit; }
+
+    #scene {
+      position: fixed;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    .veil {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, rgba(7, 11, 22, .72), rgba(7, 11, 22, .28) 38%, transparent 68%),
+        linear-gradient(0deg, rgba(7, 11, 22, .64), transparent 34%);
+    }
+
+    .topbar {
+      position: fixed;
+      top: clamp(20px, 4vh, 42px);
+      left: clamp(20px, 4vw, 58px);
+      z-index: 1;
+      width: min(390px, calc(100vw - 40px));
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 15px;
+      color: var(--cyan);
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: .19em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 13px rgba(126, 231, 245, .8);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(32px, 4vw, 48px);
+      font-weight: 580;
+      letter-spacing: -.06em;
+      line-height: 1;
+    }
+
+    .subtitle {
+      max-width: 350px;
+      margin: 13px 0 0;
+      color: #a4afc4;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .panel {
+      position: fixed;
+      top: clamp(20px, 4vh, 42px);
+      right: clamp(20px, 4vw, 58px);
+      z-index: 1;
+      width: min(335px, calc(100vw - 40px));
+      max-height: calc(100vh - 40px);
+      overflow-y: auto;
+      padding: 21px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--panel);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, .34), inset 0 1px rgba(255,255,255,.035);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      border: 1px solid rgba(159, 181, 224, .12);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, .025);
+    }
+
+    .mode-button {
+      min-height: 40px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: transparent;
+      color: #aab6cb;
+      font-size: 12px;
+      font-weight: 620;
+      cursor: pointer;
+      transition: background .18s ease, color .18s ease, border-color .18s ease;
+    }
+
+    .mode-button:hover { color: #fff; }
+    .mode-button:focus-visible, button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 3px;
+    }
+
+    .mode-button[aria-pressed="true"] {
+      border-color: rgba(126, 231, 245, .2);
+      background: rgba(126, 231, 245, .1);
+      color: #effcff;
+    }
+
+    .event-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 20px 0 8px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -.035em;
+    }
+
+    .status {
+      flex: 0 0 auto;
+      padding: 6px 8px;
+      border: 1px solid rgba(255, 210, 123, .18);
+      border-radius: 99px;
+      background: rgba(255, 210, 123, .07);
+      color: var(--gold);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .05em;
+    }
+
+    .explanation {
+      min-height: 61px;
+      margin: 0;
+      color: #a4afc4;
+      font-size: 12px;
+      line-height: 1.65;
+    }
+
+    .alignment {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 15px;
+    }
+
+    .readout {
+      min-width: 0;
+      padding: 11px 12px;
+      border: 1px solid rgba(159, 181, 224, .11);
+      border-radius: 11px;
+      background: rgba(255, 255, 255, .027);
+    }
+
+    .readout-label {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .11em;
+      text-transform: uppercase;
+    }
+
+    .readout-value {
+      display: block;
+      overflow: hidden;
+      color: #f3f6ff;
+      font-size: 13px;
+      font-weight: 580;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .fact {
+      margin: 12px 0 0;
+      padding: 11px 12px;
+      border-left: 2px solid rgba(126, 231, 245, .55);
+      border-radius: 0 9px 9px 0;
+      background: rgba(126, 231, 245, .045);
+      color: #bdc9dc;
+      font-size: 11px;
+      line-height: 1.55;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 15px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #aab6cb;
+      font-size: 10px;
+    }
+
+    .legend-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .legend-dot.sun { background: #ffc96a; box-shadow: 0 0 8px #ffc96a; }
+    .legend-dot.earth { background: #62c6ed; }
+    .legend-dot.moon { background: #d6deed; }
+
+    .scale-note {
+      margin: 10px 0 0;
+      color: #75829a;
+      font-size: 9px;
+    }
+
+    .control-bar {
+      position: fixed;
+      right: clamp(20px, 4vw, 58px);
+      bottom: clamp(20px, 4vh, 38px);
+      left: clamp(20px, 4vw, 58px);
+      z-index: 1;
+      display: grid;
+      grid-template-columns: auto minmax(120px, 1fr) auto;
+      gap: 20px;
+      align-items: center;
+      width: min(750px, calc(100vw - 40px));
+      margin: 0 auto;
+      padding: 13px 15px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: rgba(13, 20, 37, .82);
+      box-shadow: 0 18px 60px rgba(0, 0, 0, .3);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .play-button {
+      min-width: 94px;
+      min-height: 40px;
+      padding: 0 13px;
+      border: 1px solid rgba(126, 231, 245, .32);
+      border-radius: 10px;
+      background: rgba(126, 231, 245, .1);
+      color: #e8fbff;
+      font-size: 11px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .play-button:hover {
+      border-color: rgba(126, 231, 245, .6);
+      background: rgba(126, 231, 245, .16);
+    }
+
+    .phase-control { min-width: 0; }
+
+    .phase-heading {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      color: #d7deee;
+      font-size: 10px;
+    }
+
+    #phase-value {
+      color: var(--cyan);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      display: block;
+      width: 100%;
+      height: 4px;
+      margin: 0;
+      border-radius: 99px;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .phase-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 7px;
+      color: #74819a;
+      font-size: 9px;
+    }
+
+    .reset-button {
+      min-height: 40px;
+      padding: 0 12px;
+      border: 1px solid rgba(159, 181, 224, .2);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, .045);
+      color: #dce5f6;
+      font-size: 10px;
+      cursor: pointer;
+    }
+
+    .reset-button:hover {
+      border-color: rgba(126, 231, 245, .45);
+      background: rgba(126, 231, 245, .08);
+    }
+
+    .hint {
+      position: fixed;
+      bottom: 108px;
+      right: clamp(20px, 4vw, 58px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: rgba(200, 213, 237, .65);
+      font-size: 10px;
+      pointer-events: none;
+    }
+
+    .hint svg { width: 15px; height: 15px; opacity: .8; }
+
+    #error-message {
+      position: fixed;
+      inset: auto 20px 20px;
+      z-index: 3;
+      display: none;
+      max-width: 560px;
+      margin: auto;
+      padding: 14px 16px;
+      border: 1px solid rgba(255, 150, 150, .4);
+      border-radius: 12px;
+      background: rgba(58, 20, 28, .96);
+      color: #ffe4e4;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 760px) {
+      .topbar { top: 20px; }
+      .subtitle { max-width: 300px; font-size: 12px; }
+      .panel {
+        top: 154px;
+        right: 16px;
+        left: 16px;
+        width: auto;
+        max-height: calc(100vh - 255px);
+        padding: 16px;
+        transform: none;
+      }
+      .event-heading { margin-top: 14px; }
+      .explanation { min-height: 0; }
+      .hint { top: 24px; right: 18px; bottom: auto; }
+      .control-bar {
+        right: 12px;
+        bottom: 12px;
+        left: 12px;
+        width: auto;
+        grid-template-columns: auto minmax(80px, 1fr);
+        gap: 12px;
+        padding: 11px;
+      }
+      .reset-button { display: none; }
+      .veil { background: linear-gradient(0deg, rgba(7, 11, 22, .55), transparent 50%); }
+    }
+
+    @media (max-width: 420px) {
+      .topbar { top: 16px; left: 16px; }
+      .eyebrow { margin-bottom: 9px; font-size: 9px; }
+      h1 { font-size: 32px; }
+      .subtitle { max-width: 260px; margin-top: 8px; font-size: 11px; }
+      .hint { display: none; }
+      .panel {
+        top: 135px;
+        right: 12px;
+        left: 12px;
+        max-height: calc(100vh - 230px);
+      }
+      .control-bar { right: 10px; bottom: 10px; left: 10px; }
+    }
+
+    @media (max-height: 600px) and (min-width: 761px) {
+      .topbar { top: 18px; }
+      .panel { max-height: calc(100vh - 36px); padding: 16px; }
+      .event-heading { margin-top: 12px; }
+      .fact { margin-top: 8px; padding: 8px 10px; }
+      .control-bar { bottom: 16px; }
+      .hint { top: 20px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene" role="img" aria-label="Interactive 3D model showing the Sun, Earth, Moon, and eclipse shadows"></canvas>
+  <div class="veil" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <p class="eyebrow">Celestial mechanics · 3D model</p>
+    <h1>When worlds align</h1>
+    <p class="subtitle">Follow the Moon around Earth and see how a small change in position creates two very different eclipses.</p>
+  </header>
+
+  <main class="panel" aria-labelledby="event-title">
+    <div class="mode-switch" role="group" aria-label="Choose eclipse type">
+      <button class="mode-button" id="solar-button" type="button" aria-pressed="true">Solar eclipse</button>
+      <button class="mode-button" id="lunar-button" type="button" aria-pressed="false">Lunar eclipse</button>
+    </div>
+
+    <div class="event-heading">
+      <h2 id="event-title">Moon's shadow on Earth</h2>
+      <span class="status" id="alignment-status" aria-live="polite">Eclipse alignment</span>
+    </div>
+    <p class="explanation" id="explanation">The Moon moves between the Sun and Earth. Its shadow sweeps across a small part of Earth's surface.</p>
+
+    <div class="alignment">
+      <div class="readout">
+        <span class="readout-label">Moon phase</span>
+        <span class="readout-value" id="phase-name">New moon</span>
+      </div>
+      <div class="readout">
+        <span class="readout-label">Moon position</span>
+        <span class="readout-value" id="position-name">Between Sun &amp; Earth</span>
+      </div>
+    </div>
+
+    <p class="fact" id="fact">A solar eclipse can only happen at new moon, when the Moon is also close to the plane of Earth's orbit.</p>
+    <div class="legend" aria-label="Celestial body legend">
+      <span class="legend-item"><span class="legend-dot sun"></span>Sun</span>
+      <span class="legend-item"><span class="legend-dot earth"></span>Earth</span>
+      <span class="legend-item"><span class="legend-dot moon"></span>Moon</span>
+    </div>
+    <p class="scale-note">Distances and sizes are not to scale.</p>
+  </main>
+
+  <div class="hint" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none"><path d="M8 11V6a1.5 1.5 0 0 1 3 0v4-5a1.5 1.5 0 0 1 3 0v5-4a1.5 1.5 0 0 1 3 0v6l1-1a1.5 1.5 0 0 1 2.5 1.2l-.8 4.3A5.5 5.5 0 0 1 14.3 21h-2.1a5.5 5.5 0 0 1-4.1-1.8L4.5 15a1.7 1.7 0 0 1 2.4-2.4L8 13.7V11Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Drag to rotate · Scroll to zoom
+  </div>
+
+  <section class="control-bar" aria-label="Eclipse simulation controls">
+    <button class="play-button" id="play-button" type="button" aria-pressed="false">Play orbit</button>
+    <div class="phase-control">
+      <div class="phase-heading">
+        <label for="phase-slider">Moon's orbit</label>
+        <span id="phase-value">180°</span>
+      </div>
+      <input id="phase-slider" type="range" min="0" max="360" step="1" value="180" aria-label="Moon's position in its orbit">
+      <div class="phase-labels" aria-hidden="true"><span>Full moon</span><span>New moon</span><span>Full moon</span></div>
+    </div>
+    <button class="reset-button" id="align-button" type="button">Show eclipse</button>
+  </section>
+
+  <div id="error-message" role="alert"></div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    const errorMessage = document.querySelector("#error-message");
+
+    try {
+      const THREE = await import("three");
+      const { OrbitControls } = await import("three/addons/controls/OrbitControls.js");
+
+      const canvas = document.querySelector("#scene");
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070b16);
+
+      const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+      camera.position.set(-1.3, 5.7, 19.5);
+      camera.lookAt(-1.7, 0, 0);
+
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.055;
+      controls.minDistance = 11;
+      controls.maxDistance = 32;
+      controls.maxPolarAngle = Math.PI * 0.84;
+      controls.target.set(-1.7, 0, 0);
+      controls.update();
+
+      scene.add(new THREE.AmbientLight(0x8293c2, 0.65));
+      scene.add(new THREE.HemisphereLight(0x9bb8ee, 0x11182a, 0.4));
+
+      const sunPosition = new THREE.Vector3(-7.3, 0, 0);
+      const sunLight = new THREE.PointLight(0xffdfad, 480, 0, 2);
+      sunLight.position.copy(sunPosition);
+      scene.add(sunLight);
+
+      const sun = new THREE.Mesh(
+        new THREE.SphereGeometry(0.88, 48, 32),
+        new THREE.MeshBasicMaterial({ color: 0xffc66d })
+      );
+      sun.position.copy(sunPosition);
+      scene.add(sun);
+      makeGlow(0xffa64a, 7.5, sunPosition);
+
+      const earthRadius = 0.82;
+      const earth = new THREE.Mesh(
+        new THREE.SphereGeometry(earthRadius, 64, 48),
+        new THREE.MeshStandardMaterial({
+          map: createEarthTexture(),
+          roughness: 0.85,
+          metalness: 0.01
+        })
+      );
+      scene.add(earth);
+
+      const atmosphere = new THREE.Mesh(
+        new THREE.SphereGeometry(earthRadius * 1.025, 64, 48),
+        new THREE.MeshBasicMaterial({
+          color: 0x55c9f4,
+          transparent: true,
+          opacity: 0.12,
+          side: THREE.BackSide
+        })
+      );
+      scene.add(atmosphere);
+
+      const orbitRadius = 2.8;
+      const orbitInclination = THREE.MathUtils.degToRad(5.1);
+      const orbitGeometry = new THREE.BufferGeometry().setFromPoints(
+        Array.from({ length: 181 }, (_, index) => {
+          const angle = (index / 180) * Math.PI * 2;
+          return new THREE.Vector3(
+            Math.cos(angle) * orbitRadius,
+            Math.sin(angle) * orbitRadius * Math.sin(orbitInclination),
+            Math.sin(angle) * orbitRadius * Math.cos(orbitInclination)
+          );
+        })
+      );
+      scene.add(new THREE.LineLoop(orbitGeometry, new THREE.LineBasicMaterial({
+        color: 0x8798ba,
+        transparent: true,
+        opacity: 0.28
+      })));
+
+      const moonMaterial = new THREE.MeshStandardMaterial({ color: 0xd5dceb, roughness: 0.98 });
+      const moon = new THREE.Mesh(
+        new THREE.SphereGeometry(0.3, 40, 32),
+        moonMaterial
+      );
+      scene.add(moon);
+      const moonGlow = makeGlow(0x8db8e8, 1.2, moon.position);
+
+      const solarShadow = makeShadowCone(0x26354f, 4.4, 0.46, 0.15);
+      scene.add(solarShadow);
+      const lunarShadow = makeShadowCone(0x1d2942, 6.1, 0.94, 0.2);
+      scene.add(lunarShadow);
+
+      const shadowSpot = new THREE.Mesh(
+        new THREE.CircleGeometry(0.17, 40),
+        new THREE.MeshBasicMaterial({
+          color: 0x101a2d,
+          transparent: true,
+          opacity: 0.9,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        })
+      );
+      const spotNormal = new THREE.Vector3(-0.82, 0.08, 0.56).normalize();
+      shadowSpot.position.copy(spotNormal).multiplyScalar(earthRadius * 1.008);
+      shadowSpot.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), spotNormal);
+      scene.add(shadowSpot);
+
+      addStars(scene);
+
+      const solarButton = document.querySelector("#solar-button");
+      const lunarButton = document.querySelector("#lunar-button");
+      const playButton = document.querySelector("#play-button");
+      const phaseSlider = document.querySelector("#phase-slider");
+      const phaseValue = document.querySelector("#phase-value");
+      const phaseName = document.querySelector("#phase-name");
+      const positionName = document.querySelector("#position-name");
+      const eventTitle = document.querySelector("#event-title");
+      const explanation = document.querySelector("#explanation");
+      const fact = document.querySelector("#fact");
+      const status = document.querySelector("#alignment-status");
+      const alignButton = document.querySelector("#align-button");
+      let mode = "solar";
+      let phase = Math.PI;
+      let running = false;
+      let lastTime = 0;
+      let earthRotation = 0;
+
+      const modeCopy = {
+        solar: {
+          title: "Moon's shadow on Earth",
+          explanation: "The Moon moves between the Sun and Earth. Its shadow sweeps across a small part of Earth's surface.",
+          fact: "A solar eclipse can only happen at new moon, when the Moon is also close to the plane of Earth's orbit."
+        },
+        lunar: {
+          title: "Earth's shadow on the Moon",
+          explanation: "Earth moves between the Sun and Moon. The Moon passes through Earth's shadow and can glow a deep copper red.",
+          fact: "A lunar eclipse can only happen at full moon, when the Moon crosses Earth's shadow."
+        }
+      };
+
+      function setMode(nextMode) {
+        mode = nextMode;
+        solarButton.setAttribute("aria-pressed", String(mode === "solar"));
+        lunarButton.setAttribute("aria-pressed", String(mode === "lunar"));
+        eventTitle.textContent = modeCopy[mode].title;
+        explanation.textContent = modeCopy[mode].explanation;
+        fact.textContent = modeCopy[mode].fact;
+        setAlignedPhase();
+        updateReadouts();
+      }
+
+      function setAlignedPhase() {
+        phase = mode === "solar" ? Math.PI : 0;
+        phaseSlider.value = String(Math.round(THREE.MathUtils.radToDeg(phase)));
+        placeMoon();
+      }
+
+      function updateReadouts() {
+        const degrees = Math.round(THREE.MathUtils.radToDeg(phase));
+        phaseValue.textContent = `${degrees}°`;
+        const phaseIndex = Math.round(degrees / 45) % 8;
+        const phases = [
+          "Full moon", "Waning gibbous", "Last quarter", "Waning crescent",
+          "New moon", "Waxing crescent", "First quarter", "Waxing gibbous"
+        ];
+        phaseName.textContent = phases[phaseIndex];
+        const moonSide = Math.cos(phase);
+        if (Math.abs(moonSide) < 0.7) {
+          positionName.textContent = "Beside Earth";
+        } else if (mode === "solar") {
+          positionName.textContent = moonSide < 0 ? "Between Sun & Earth" : "Far side of Earth";
+        } else {
+          positionName.textContent = moonSide > 0 ? "Behind Earth" : "Sun-facing side";
+        }
+
+        const target = mode === "solar" ? Math.PI : 0;
+        const difference = Math.abs(Math.atan2(Math.sin(phase - target), Math.cos(phase - target)));
+        const alignment = THREE.MathUtils.clamp(1 - difference / THREE.MathUtils.degToRad(17), 0, 1);
+        status.textContent = alignment > 0.88
+          ? "Eclipse alignment"
+          : alignment > 0.4
+            ? "Near alignment"
+            : "No eclipse";
+        solarShadow.visible = mode === "solar";
+        lunarShadow.visible = mode === "lunar";
+        shadowSpot.visible = mode === "solar";
+        solarShadow.material.opacity = 0.15 * alignment;
+        lunarShadow.material.opacity = 0.2 * alignment;
+        shadowSpot.material.opacity = 0.9 * alignment;
+
+        const moonColor = mode === "lunar"
+          ? new THREE.Color(0xd5dceb).lerp(new THREE.Color(0xc87862), alignment * 0.85)
+          : new THREE.Color(0xd5dceb);
+        moonMaterial.color.copy(moonColor);
+      }
+
+      function placeMoon() {
+        moon.position.set(
+          Math.cos(phase) * orbitRadius,
+          Math.sin(phase) * orbitRadius * Math.sin(orbitInclination),
+          Math.sin(phase) * orbitRadius * Math.cos(orbitInclination)
+        );
+        moonGlow.position.copy(moon.position);
+
+        const shadowDirection = new THREE.Vector3(
+          moon.position.x - sunPosition.x,
+          moon.position.y,
+          moon.position.z
+        ).normalize();
+        solarShadow.position.copy(moon.position).addScaledVector(shadowDirection, 4.4 / 2);
+        solarShadow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), shadowDirection);
+
+        lunarShadow.position.set(3.05, 0, 0);
+        lunarShadow.quaternion.setFromUnitVectors(
+          new THREE.Vector3(0, 1, 0),
+          new THREE.Vector3(1, 0, 0)
+        );
+
+        updateReadouts();
+      }
+
+      solarButton.addEventListener("click", () => setMode("solar"));
+      lunarButton.addEventListener("click", () => setMode("lunar"));
+      phaseSlider.addEventListener("input", () => {
+        phase = THREE.MathUtils.degToRad(Number(phaseSlider.value));
+        placeMoon();
+      });
+
+      playButton.addEventListener("click", () => {
+        running = !running;
+        playButton.textContent = running ? "Pause orbit" : "Play orbit";
+        playButton.setAttribute("aria-pressed", String(!running));
+      });
+
+      alignButton.addEventListener("click", setAlignedPhase);
+
+      function resize() {
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+        renderer.setSize(width, height, false);
+      }
+
+      window.addEventListener("resize", resize);
+      resize();
+      placeMoon();
+
+      renderer.setAnimationLoop((time) => {
+        const delta = lastTime === 0 ? 0 : Math.min((time - lastTime) / 1000, 0.05);
+        lastTime = time;
+
+        if (running) {
+          phase = THREE.MathUtils.euclideanModulo(phase + delta * 0.42, Math.PI * 2);
+          phaseSlider.value = String(Math.round(THREE.MathUtils.radToDeg(phase)));
+          earthRotation += delta * 0.18;
+          earth.rotation.y = earthRotation;
+          placeMoon();
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+      });
+
+      function makeGlow(color, size, position) {
+        const glowCanvas = document.createElement("canvas");
+        glowCanvas.width = 128;
+        glowCanvas.height = 128;
+        const context = glowCanvas.getContext("2d");
+        const gradient = context.createRadialGradient(64, 64, 2, 64, 64, 64);
+        gradient.addColorStop(0, "rgba(255, 241, 200, .9)");
+        gradient.addColorStop(0.18, "rgba(255, 174, 76, .35)");
+        gradient.addColorStop(1, "rgba(255, 130, 45, 0)");
+        context.fillStyle = gradient;
+        context.fillRect(0, 0, 128, 128);
+
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: new THREE.CanvasTexture(glowCanvas),
+          color,
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        }));
+        sprite.scale.set(size, size, 1);
+        sprite.position.copy(position);
+        scene.add(sprite);
+        return sprite;
+      }
+
+      function makeShadowCone(color, height, radius, opacity) {
+        const cone = new THREE.Mesh(
+          new THREE.ConeGeometry(radius, height, 40, 1, true),
+          new THREE.MeshBasicMaterial({
+            color,
+            transparent: true,
+            opacity,
+            depthWrite: false,
+            side: THREE.DoubleSide
+          })
+        );
+        cone.renderOrder = 2;
+        return cone;
+      }
+
+      function createEarthTexture() {
+        const textureCanvas = document.createElement("canvas");
+        textureCanvas.width = 1024;
+        textureCanvas.height = 512;
+        const context = textureCanvas.getContext("2d");
+        const ocean = context.createLinearGradient(0, 0, 0, 512);
+        ocean.addColorStop(0, "#12608b");
+        ocean.addColorStop(0.5, "#1386ad");
+        ocean.addColorStop(1, "#0b3e70");
+        context.fillStyle = ocean;
+        context.fillRect(0, 0, 1024, 512);
+
+        context.strokeStyle = "rgba(151, 226, 241, .14)";
+        context.lineWidth = 1;
+        for (let latitude = 32; latitude < 512; latitude += 32) {
+          context.beginPath();
+          context.moveTo(0, latitude);
+          context.lineTo(1024, latitude);
+          context.stroke();
+        }
+        for (let longitude = 32; longitude < 1024; longitude += 64) {
+          context.beginPath();
+          context.moveTo(longitude, 0);
+          context.lineTo(longitude, 512);
+          context.stroke();
+        }
+
+        const continents = [
+          [[-168,70],[-145,72],[-126,57],[-123,48],[-112,48],[-103,31],[-96,26],[-81,25],[-80,9],[-91,16],[-100,20],[-106,29],[-117,33],[-123,42],[-131,51],[-145,58],[-157,60]],
+          [[-81,12],[-70,10],[-58,5],[-49,-2],[-42,-13],[-50,-23],[-53,-34],[-65,-55],[-73,-45],[-75,-30],[-80,-14]],
+          [[-11,71],[9,72],[27,66],[39,57],[29,51],[37,45],[26,37],[16,34],[8,43],[-1,46],[-8,56]],
+          [[-17,36],[2,37],[18,33],[33,19],[42,8],[50,-12],[39,-27],[31,-34],[18,-35],[11,-25],[2,-16],[-6,4],[-14,15]],
+          [[31,70],[58,69],[82,61],[105,56],[125,50],[144,57],[163,58],[179,49],[169,39],[146,39],[134,32],[122,23],[108,18],[101,7],[88,20],[79,8],[71,20],[59,25],[51,36],[43,40],[34,54]],
+          [[112,-11],[131,-10],[145,-16],[154,-26],[147,-39],[132,-43],[115,-34],[113,-22]],
+          [[-52,82],[-25,78],[-19,68],[-34,60],[-48,62],[-58,72]]
+        ];
+        context.fillStyle = "#72a878";
+        context.strokeStyle = "rgba(190, 219, 148, .48)";
+        context.lineWidth = 2;
+        for (const polygon of continents) {
+          context.beginPath();
+          polygon.forEach(([longitude, latitude], index) => {
+            const x = ((longitude + 180) / 360) * 1024;
+            const y = ((90 - latitude) / 180) * 512;
+            if (index === 0) context.moveTo(x, y);
+            else context.lineTo(x, y);
+          });
+          context.closePath();
+          context.fill();
+          context.stroke();
+        }
+
+        const texture = new THREE.CanvasTexture(textureCanvas);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        return texture;
+      }
+
+      function addStars(targetScene) {
+        const positions = [];
+        const colors = [];
+        for (let index = 0; index < 900; index++) {
+          const radius = 24 + Math.random() * 22;
+          const theta = Math.random() * Math.PI * 2;
+          const vertical = Math.random() * 2 - 1;
+          const horizontal = Math.sqrt(1 - vertical * vertical);
+          positions.push(
+            radius * horizontal * Math.cos(theta),
+            radius * vertical,
+            radius * horizontal * Math.sin(theta)
+          );
+          const tint = 0.58 + Math.random() * 0.42;
+          colors.push(tint * 0.78, tint * 0.87, tint);
+        }
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+        geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+        targetScene.add(new THREE.Points(geometry, new THREE.PointsMaterial({
+          size: 0.075,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.85,
+          sizeAttenuation: true,
+          depthWrite: false
+        })));
+      }
+    } catch (error) {
+      console.error("Could not initialize the 3D eclipse simulation:", error);
+      errorMessage.textContent = "The 3D scene could not start. Check that WebGL is enabled and that this page can load Three.js from the internet.";
+      errorMessage.style.display = "block";
+    }
+  </script>
+</body>
+</html>
